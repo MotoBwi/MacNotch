@@ -2,29 +2,29 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key>
-    <string>com.macnotch.app</string>
-    <key>CFBundleName</key>
-    <string>MacNotch</string>
-    <key>CFBundleDisplayName</key>
-    <string>MacNotch</string>
-    <key>CFBundleExecutable</key>
-    <string>MacNotch</string>
-    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
-    <key>CFBundleVersion</key>
-    <string>1</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>15.0</string>
-    <key>LSUIElement</key>
-    <true/>
-    <key>NSAppleEventsUsageDescription</key>
-    <string>MacNotch shows and controls the song playing in Music or Spotify.</string>
-    <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>MacNotch shows your next calendar event in the notch.</string>
+	<key>CFBundleDisplayName</key>
+	<string>MacNotch</string>
+	<key>CFBundleExecutable</key>
+	<string>MacNotch</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.macnotch.app</string>
+	<key>CFBundleName</key>
+	<string>MacNotch</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MacNotch shows and controls the song playing in Music or Spotify.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>MacNotch shows your next calendar event in the notch.</string>
 </dict>
 </plist>

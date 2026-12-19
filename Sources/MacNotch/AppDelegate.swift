@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notchController?.show()
         setupStatusItem()
         mediaKeyTap.start()
+        UpdateManager.shared.startAutomaticChecks()
 
         // Re-place the panel when displays change (plug/unplug, resolution).
         NotificationCenter.default.addObserver(
@@ -32,10 +33,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.image = image
         let menu = NSMenu()
         menu.delegate = self
+        menu.autoenablesItems = false // so the update item can be greyed out while busy
 
         let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+
+        let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        update.target = self
+        menu.addItem(update)
+        UpdateManager.shared.menuItem = update
 
         let login = NSMenuItem(title: "Launch at Login",
                                action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
@@ -54,6 +61,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettings() {
         settingsWindow.show()
+    }
+
+    @objc private func checkForUpdates() {
+        UpdateManager.shared.checkNow()
     }
 
     /// Registers the app as a login item (only works when run as MacNotch.app).

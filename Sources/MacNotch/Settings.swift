@@ -11,12 +11,13 @@ enum SettingsKey {
     static let chargingAnimation = "chargingAnimation"
     static let volumeHUD = "volumeHUD"
     static let brightnessHUD = "brightnessHUD"
+    static let autoUpdateCheck = "autoUpdateCheck"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             showMusic: true, showCalendar: true, showTimer: true,
             showBatteryPercent: true, chargingAnimation: true,
-            volumeHUD: true, brightnessHUD: true,
+            volumeHUD: true, brightnessHUD: true, autoUpdateCheck: true,
         ])
     }
 }
@@ -30,6 +31,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.chargingAnimation) private var chargingAnimation = true
     @AppStorage(SettingsKey.volumeHUD) private var volumeHUD = true
     @AppStorage(SettingsKey.brightnessHUD) private var brightnessHUD = true
+    @AppStorage(SettingsKey.autoUpdateCheck) private var autoUpdateCheck = true
 
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
@@ -55,6 +57,15 @@ struct SettingsView: View {
                     .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
                 if let loginError {
                     Text(loginError).font(.caption).foregroundStyle(.red)
+                }
+            }
+            Section("Updates") {
+                Toggle("Check for updates automatically", isOn: $autoUpdateCheck)
+                HStack {
+                    Text("Version \(UpdateManager.currentVersion)")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Check Now") { UpdateManager.shared.checkNow() }
                 }
             }
         }

@@ -32,6 +32,18 @@ Hover over the notch to open it. Swipe with two fingers to switch pages.
 2. Open it and drag **MacNotch** into **Applications**.
 3. Open MacNotch. It has no Dock icon; look for its icon in the menu bar.
 
+### Updates
+
+MacNotch checks GitHub Releases once a day (turn it off in Settings → Updates).
+You can also use menu bar icon → **Check for Updates…**.
+
+When a newer version exists, it shows the release notes and a **Download & Install** button.
+The new DMG is downloaded, checked (same Apple developer signature + notarized), swapped in,
+and MacNotch restarts. Local builds from `build-app.sh` cannot update themselves.
+
+**Publishing an update:** bump `CFBundleShortVersionString` in `Sources/MacNotch/Info.plist`,
+run `./release.sh`, then create a GitHub release with tag `v<version>` and attach `dist/MacNotch.dmg`.
+
 ### Permissions
 
 macOS asks for these the first time a feature needs them. Every one is optional.
