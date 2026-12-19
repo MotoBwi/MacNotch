@@ -5,7 +5,9 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var notchController: NotchController?
     private var statusItem: NSStatusItem?
+    #if !APP_STORE
     private let mediaKeyTap = MediaKeyTap()
+    #endif
     private let settingsWindow = SettingsWindowController()
     private let permissionsWindow = PermissionsWindowController()
 
@@ -14,8 +16,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notchController = NotchController()
         notchController?.show()
         setupStatusItem()
+        #if !APP_STORE
         mediaKeyTap.start()
         UpdateManager.shared.startAutomaticChecks()
+        #endif
 
         // Check required permissions shortly after launch so any initial prompts settle.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
@@ -49,10 +53,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissions.target = self
         menu.addItem(permissions)
 
+        #if !APP_STORE
         let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         update.target = self
         menu.addItem(update)
         UpdateManager.shared.menuItem = update
+        #endif
 
         let login = NSMenuItem(title: "Launch at Login",
                                action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
@@ -77,9 +83,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         permissionsWindow.show()
     }
 
+    #if !APP_STORE
     @objc private func checkForUpdates() {
         UpdateManager.shared.checkNow()
     }
+    #endif
 
     /// Registers the app as a login item (only works when run as MacNotch.app).
     @objc private func toggleLaunchAtLogin() {

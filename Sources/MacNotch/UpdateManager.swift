@@ -1,3 +1,4 @@
+#if !APP_STORE
 import AppKit
 import Foundation
 
@@ -237,3 +238,4 @@ struct UpdateError: LocalizedError {
     init(_ message: String) { self.message = message }
     var errorDescription: String? { message }
 }
+#endif

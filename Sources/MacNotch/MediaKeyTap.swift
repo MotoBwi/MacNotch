@@ -1,3 +1,4 @@
+#if !APP_STORE
 import AppKit
 import ApplicationServices
 
@@ -96,3 +97,4 @@ final class MediaKeyTap {
         }
     }
 }
+#endif

@@ -40,11 +40,23 @@ final class PermissionsManager: ObservableObject {
     }
 
     func refresh() {
-        let axGranted = AXIsProcessTrusted()
-
         let calStatus = EKEventStore.authorizationStatus(for: .event)
         let calGranted = calStatus == .fullAccess
 
+        #if APP_STORE
+        items = [
+            Item(
+                kind: .calendars,
+                title: "Calendars",
+                icon: "calendar",
+                isGranted: calGranted,
+                statusText: calGranted ? "Allowed" : (calStatus == .notDetermined ? "Not Requested" : "Not Allowed"),
+                instruction: "Needed to show your next event. Click Fix, then allow Full Access for MacNotch in Privacy & Security → Calendars.",
+                settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!
+            ),
+        ]
+        #else
+        let axGranted = AXIsProcessTrusted()
         let autoCheck = checkAutomation()
 
         items = [
@@ -76,6 +88,7 @@ final class PermissionsManager: ObservableObject {
                 settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!
             ),
         ]
+        #endif
     }
 
     func fix(_ item: Item) {

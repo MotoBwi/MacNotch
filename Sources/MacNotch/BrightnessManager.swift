@@ -1,3 +1,4 @@
+#if !APP_STORE
 import CoreGraphics
 import Foundation
 
@@ -59,3 +60,4 @@ final class BrightnessManager: ObservableObject {
         return ids.prefix(Int(count)).first { CGDisplayIsBuiltin($0) != 0 } ?? CGMainDisplayID()
     }
 }
+#endif

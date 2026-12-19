@@ -50,7 +50,9 @@ struct NotchView: View {
     @StateObject private var bluetooth = BluetoothManager()
     @StateObject private var stats = SystemStatsManager()
     @ObservedObject private var volume = VolumeManager.shared
+    #if !APP_STORE
     @ObservedObject private var brightness = BrightnessManager.shared
+    #endif
     @State private var peekTask: Task<Void, Never>?
     @State private var isDropTargeted = false
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
@@ -123,9 +125,11 @@ struct NotchView: View {
         .onChange(of: volume.changeCount) { _, _ in
             show(.volume, for: 1.5)
         }
+        #if !APP_STORE
         .onChange(of: brightness.changeCount) { _, _ in
             show(.brightness, for: 1.5)
         }
+        #endif
         .onChange(of: bluetooth.connectCount) { _, _ in
             if UserDefaults.standard.bool(forKey: SettingsKey.bluetoothPeek) {
                 show(.bluetooth, for: 3)
@@ -195,11 +199,13 @@ struct NotchView: View {
                                  height: peekHeight)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
             case .brightness:
+                #if !APP_STORE
                 LevelPeekContent(icon: brightness.brightness < 0.5 ? "sun.min.fill" : "sun.max.fill",
                                  level: CGFloat(brightness.brightness),
                                  notchWidth: model.notchSize.width,
                                  height: peekHeight)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                #endif
             case .timerDone:
                 TimerDonePeekContent(notchWidth: model.notchSize.width, height: peekHeight)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))

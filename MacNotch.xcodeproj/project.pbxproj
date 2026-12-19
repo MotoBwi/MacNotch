@@ -1,0 +1,362 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000010000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000010000000000000001 /* AppDelegate.swift */; };
+		B10000020000000000000001 /* BatteryManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000020000000000000001 /* BatteryManager.swift */; };
+		B10000030000000000000001 /* BluetoothManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000030000000000000001 /* BluetoothManager.swift */; };
+		B10000040000000000000001 /* BrightnessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000040000000000000001 /* BrightnessManager.swift */; };
+		B10000050000000000000001 /* CalendarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000050000000000000001 /* CalendarManager.swift */; };
+		B10000060000000000000001 /* CameraMirrorManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000060000000000000001 /* CameraMirrorManager.swift */; };
+		B10000070000000000000001 /* MediaKeyTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000070000000000000001 /* MediaKeyTap.swift */; };
+		B10000080000000000000001 /* MicManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000080000000000000001 /* MicManager.swift */; };
+		B10000090000000000000001 /* NotchController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000090000000000000001 /* NotchController.swift */; };
+		B10000100000000000000001 /* NotchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000100000000000000001 /* NotchView.swift */; };
+		B10000110000000000000001 /* NowPlayingManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000110000000000000001 /* NowPlayingManager.swift */; };
+		B10000120000000000000001 /* PermissionsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000120000000000000001 /* PermissionsManager.swift */; };
+		B10000130000000000000001 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000130000000000000001 /* Settings.swift */; };
+		B10000140000000000000001 /* ShelfManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000140000000000000001 /* ShelfManager.swift */; };
+		B10000150000000000000001 /* SystemStatsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000150000000000000001 /* SystemStatsManager.swift */; };
+		B10000160000000000000001 /* TimerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000160000000000000001 /* TimerManager.swift */; };
+		B10000170000000000000001 /* UpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000170000000000000001 /* UpdateManager.swift */; };
+		B10000180000000000000001 /* VolumeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000180000000000000001 /* VolumeManager.swift */; };
+		B10000190000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000190000000000000001 /* main.swift */; };
+		B10000200000000000000001 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = A10000200000000000000001 /* AppIcon.icns */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000001 /* MacNotch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacNotch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000010000000000000001 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		A10000020000000000000001 /* BatteryManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryManager.swift; sourceTree = "<group>"; };
+		A10000030000000000000001 /* BluetoothManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothManager.swift; sourceTree = "<group>"; };
+		A10000040000000000000001 /* BrightnessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessManager.swift; sourceTree = "<group>"; };
+		A10000050000000000000001 /* CalendarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarManager.swift; sourceTree = "<group>"; };
+		A10000060000000000000001 /* CameraMirrorManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraMirrorManager.swift; sourceTree = "<group>"; };
+		A10000070000000000000001 /* MediaKeyTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaKeyTap.swift; sourceTree = "<group>"; };
+		A10000080000000000000001 /* MicManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicManager.swift; sourceTree = "<group>"; };
+		A10000090000000000000001 /* NotchController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchController.swift; sourceTree = "<group>"; };
+		A10000100000000000000001 /* NotchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchView.swift; sourceTree = "<group>"; };
+		A10000110000000000000001 /* NowPlayingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingManager.swift; sourceTree = "<group>"; };
+		A10000120000000000000001 /* PermissionsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsManager.swift; sourceTree = "<group>"; };
+		A10000130000000000000001 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		A10000140000000000000001 /* ShelfManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfManager.swift; sourceTree = "<group>"; };
+		A10000150000000000000001 /* SystemStatsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemStatsManager.swift; sourceTree = "<group>"; };
+		A10000160000000000000001 /* TimerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerManager.swift; sourceTree = "<group>"; };
+		A10000170000000000000001 /* UpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManager.swift; sourceTree = "<group>"; };
+		A10000180000000000000001 /* VolumeManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VolumeManager.swift; sourceTree = "<group>"; };
+		A10000190000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		A10000200000000000000001 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AppIcon.icns; path = Resources/AppIcon.icns; sourceTree = "<group>"; };
+		A10000210000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000220000000000000001 /* MacNotch-AppStore.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "MacNotch-AppStore.entitlements"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				G10000010000000000000001 /* Sources */,
+				A10000200000000000000001 /* AppIcon.icns */,
+				A10000220000000000000001 /* MacNotch-AppStore.entitlements */,
+				G10000030000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		G10000010000000000000001 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				G10000020000000000000001 /* MacNotch */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		G10000020000000000000001 /* MacNotch */ = {
+			isa = PBXGroup;
+			children = (
+				A10000010000000000000001 /* AppDelegate.swift */,
+				A10000020000000000000001 /* BatteryManager.swift */,
+				A10000030000000000000001 /* BluetoothManager.swift */,
+				A10000040000000000000001 /* BrightnessManager.swift */,
+				A10000050000000000000001 /* CalendarManager.swift */,
+				A10000060000000000000001 /* CameraMirrorManager.swift */,
+				A10000070000000000000001 /* MediaKeyTap.swift */,
+				A10000080000000000000001 /* MicManager.swift */,
+				A10000090000000000000001 /* NotchController.swift */,
+				A10000100000000000000001 /* NotchView.swift */,
+				A10000110000000000000001 /* NowPlayingManager.swift */,
+				A10000120000000000000001 /* PermissionsManager.swift */,
+				A10000130000000000000001 /* Settings.swift */,
+				A10000140000000000000001 /* ShelfManager.swift */,
+				A10000150000000000000001 /* SystemStatsManager.swift */,
+				A10000160000000000000001 /* TimerManager.swift */,
+				A10000170000000000000001 /* UpdateManager.swift */,
+				A10000180000000000000001 /* VolumeManager.swift */,
+				A10000190000000000000001 /* main.swift */,
+				A10000210000000000000001 /* Info.plist */,
+			);
+			path = MacNotch;
+			sourceTree = "<group>";
+		};
+		G10000030000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000001 /* MacNotch.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T10000010000000000000001 /* MacNotch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C10000020000000000000001 /* Build configuration list for PBXNativeTarget "MacNotch" */;
+			buildPhases = (
+				S10000010000000000000001 /* Sources */,
+				F10000010000000000000001 /* Frameworks */,
+				R10000010000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MacNotch;
+			productName = MacNotch;
+			productReference = A10000000000000000000001 /* MacNotch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		P10000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = C10000010000000000000001 /* Build configuration list for PBXProject "MacNotch" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = G10000000000000000000001;
+			productRefGroup = G10000030000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				T10000010000000000000001 /* MacNotch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		R10000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000200000000000000001 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		S10000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000010000000000000001 /* AppDelegate.swift in Sources */,
+				B10000020000000000000001 /* BatteryManager.swift in Sources */,
+				B10000030000000000000001 /* BluetoothManager.swift in Sources */,
+				B10000040000000000000001 /* BrightnessManager.swift in Sources */,
+				B10000050000000000000001 /* CalendarManager.swift in Sources */,
+				B10000060000000000000001 /* CameraMirrorManager.swift in Sources */,
+				B10000070000000000000001 /* MediaKeyTap.swift in Sources */,
+				B10000080000000000000001 /* MicManager.swift in Sources */,
+				B10000090000000000000001 /* NotchController.swift in Sources */,
+				B10000100000000000000001 /* NotchView.swift in Sources */,
+				B10000110000000000000001 /* NowPlayingManager.swift in Sources */,
+				B10000120000000000000001 /* PermissionsManager.swift in Sources */,
+				B10000130000000000000001 /* Settings.swift in Sources */,
+				B10000140000000000000001 /* ShelfManager.swift in Sources */,
+				B10000150000000000000001 /* SystemStatsManager.swift in Sources */,
+				B10000160000000000000001 /* TimerManager.swift in Sources */,
+				B10000170000000000000001 /* UpdateManager.swift in Sources */,
+				B10000180000000000000001 /* VolumeManager.swift in Sources */,
+				B10000190000000000000001 /* main.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		D10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = XKL8AFUP9Z;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		D10000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = XKL8AFUP9Z;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = macosx;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		D20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = "MacNotch-AppStore.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Sources/MacNotch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.quantumhash.macnotch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = "MacNotch-AppStore.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = Sources/MacNotch/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.quantumhash.macnotch;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) APP_STORE";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		C10000010000000000000001 /* Build configuration list for PBXProject "MacNotch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D10000010000000000000001 /* Debug */,
+				D10000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C10000020000000000000001 /* Build configuration list for PBXNativeTarget "MacNotch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D20000010000000000000001 /* Debug */,
+				D20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = P10000010000000000000001 /* Project object */;
+}

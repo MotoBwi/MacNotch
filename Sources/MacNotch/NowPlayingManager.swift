@@ -37,7 +37,9 @@ final class NowPlayingManager: ObservableObject {
     @Published private(set) var artworkData: Data?
     private var artworkForTitle: String?
 
+    #if !APP_STORE
     private let mediaRemote = MediaRemoteBridge()
+    #endif
     private let scriptQueue = DispatchQueue(label: "macnotch.applescript")
     private var timer: Timer?
 
@@ -89,10 +91,12 @@ final class NowPlayingManager: ObservableObject {
     }
 
     private func send(mediaRemote command: Int32, player: String, js: String) {
+        #if !APP_STORE
         if source == "MediaRemote", mediaRemote.send(command: command) {
             refreshSoon()
             return
         }
+        #endif
         guard let app = track?.appBundleID, let kind = Player(bundleID: app) else { return }
         let script: String
         switch kind {
@@ -115,6 +119,7 @@ final class NowPlayingManager: ObservableObject {
     // MARK: Reading
 
     private func refresh() {
+        #if !APP_STORE
         mediaRemote.fetch { [weak self] info in
             guard let self else { return }
             if let info, !info.title.isEmpty {
@@ -124,13 +129,21 @@ final class NowPlayingManager: ObservableObject {
                 self.refreshFromAppleScript()
             }
         }
+        #else
+        refreshFromAppleScript()
+        #endif
     }
 
     /// Asks each running player in turn; first one with a track wins.
     private func refreshFromAppleScript() {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         // Only talk to apps that are already running, so we never launch them.
-        let players = Player.allCases.filter { running.contains($0.bundleID) }
+        #if APP_STORE
+        let allowedPlayers: [Player] = [.music]
+        #else
+        let allowedPlayers = Player.allCases
+        #endif
+        let players = allowedPlayers.filter { running.contains($0.bundleID) }
         guard !players.isEmpty else {
             track = nil
             source = "none"
@@ -298,6 +311,7 @@ private enum Player: CaseIterable {
     }
 }
 
+#if !APP_STORE
 /// Thin wrapper over the private MediaRemote framework, loaded at runtime.
 @MainActor
 private final class MediaRemoteBridge {
@@ -335,3 +349,4 @@ private final class MediaRemoteBridge {
         sendCommand?(command, nil) ?? false
     }
 }
+#endif

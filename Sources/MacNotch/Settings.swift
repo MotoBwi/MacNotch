@@ -61,11 +61,13 @@ struct SettingsView: View {
                 Toggle("Charging animation", isOn: $chargingAnimation)
                 Toggle("Bluetooth connect peek", isOn: $bluetoothPeek)
                 Toggle("CPU spike alert", isOn: $cpuSpikeAlert)
+                #if !APP_STORE
                 Toggle("Volume HUD", isOn: $volumeHUD)
                 Toggle("Brightness HUD", isOn: $brightnessHUD)
                 Text("When a HUD is off, macOS shows its own pop-up instead.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                #endif
             }
             Section("General") {
                 Toggle("Launch at login", isOn: $launchAtLogin)
@@ -74,6 +76,7 @@ struct SettingsView: View {
                     Text(loginError).font(.caption).foregroundStyle(.red)
                 }
             }
+            #if !APP_STORE
             Section("Updates") {
                 Toggle("Check for updates automatically", isOn: $autoUpdateCheck)
                 HStack {
@@ -83,6 +86,17 @@ struct SettingsView: View {
                     Button("Check Now") { UpdateManager.shared.checkNow() }
                 }
             }
+            #else
+            Section("About") {
+                HStack {
+                    Text("Version")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            #endif
         }
         .formStyle(.grouped)
         .frame(width: 380)
