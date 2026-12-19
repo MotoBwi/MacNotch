@@ -71,7 +71,7 @@ struct NotchGeometry {
 @MainActor
 final class NotchController {
     /// The panel is sized for the expanded state; SwiftUI draws the smaller shape inside it.
-    static let expandedSize = CGSize(width: 420, height: 262)
+    static let expandedSize = CGSize(width: 420, height: 300)
 
     private var panel: NotchPanel?
     let model = NotchModel()

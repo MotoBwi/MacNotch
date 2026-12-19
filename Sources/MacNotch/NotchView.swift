@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 @MainActor
 final class NotchModel: ObservableObject {
@@ -33,6 +34,8 @@ enum Peek {
     case timerDone
     case volume
     case brightness
+    case bluetooth
+    case cpuSpike
 }
 
 struct NotchView: View {
@@ -41,11 +44,18 @@ struct NotchView: View {
     @StateObject private var calendar = CalendarManager()
     @StateObject private var timer = TimerManager()
     @StateObject private var music = NowPlayingManager()
+    @StateObject private var shelf = ShelfManager()
+    @StateObject private var camera = CameraMirrorManager()
+    @StateObject private var mic = MicManager()
+    @StateObject private var bluetooth = BluetoothManager()
+    @StateObject private var stats = SystemStatsManager()
     @ObservedObject private var volume = VolumeManager.shared
     @ObservedObject private var brightness = BrightnessManager.shared
     @State private var peekTask: Task<Void, Never>?
+    @State private var isDropTargeted = false
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
     @AppStorage(SettingsKey.showTimer) private var showTimer = true
+    @AppStorage(SettingsKey.showFileShelf) private var showFileShelf = true
 
     private var hasLiveActivity: Bool {
         (showMusic && music.track != nil) || (showTimer && timer.isRunning)
@@ -72,39 +82,8 @@ struct NotchView: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack(alignment: .top) {
-                NotchShape(bottomRadius: model.isExpanded ? 28 : (showPeek ? 14 : 10))
-                    .fill(Color.black)
-
-                if model.isExpanded {
-                    ExpandedContent(model: model, battery: battery, calendar: calendar, timer: timer, music: music,
-                                    topInset: model.notchSize.height)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
-                } else if model.peek == .volume {
-                    LevelPeekContent(icon: volumeIcon,
-                                     level: volume.isMuted ? 0 : CGFloat(volume.volume),
-                                     notchWidth: model.notchSize.width,
-                                     height: model.notchSize.height + 6)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                } else if model.peek == .brightness {
-                    LevelPeekContent(icon: brightness.brightness < 0.5 ? "sun.min.fill" : "sun.max.fill",
-                                     level: CGFloat(brightness.brightness),
-                                     notchWidth: model.notchSize.width,
-                                     height: model.notchSize.height + 6)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                } else if model.peek == .timerDone {
-                    TimerDonePeekContent(notchWidth: model.notchSize.width,
-                                         height: model.notchSize.height + 6)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                } else if showPeek {
-                    ChargingPeekContent(battery: battery, notchWidth: model.notchSize.width,
-                                        height: model.notchSize.height + 6)
-                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
-                } else {
-                    CollapsedContent(battery: battery, timer: timer, music: music, notchWidth: model.notchSize.width,
-                                     sideWidth: collapsedSideWidth,
-                                     height: model.notchSize.height)
-                        .transition(.opacity)
-                }
+                notchBackground
+                notchContent
             }
             .frame(width: size.width, height: size.height)
             .contentShape(Rectangle())
@@ -112,8 +91,22 @@ struct NotchView: View {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                     model.isExpanded = hovering
                 }
-                // Always open on the live page.
-                if !hovering { model.page = 0 }
+                if !hovering {
+                    model.page = 0
+                    camera.stop()
+                }
+            }
+            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
+                guard showFileShelf else { return false }
+                handleFileDrop(providers)
+                return true
+            }
+            .onChange(of: isDropTargeted) { _, targeted in
+                if targeted && showFileShelf && !model.isExpanded {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                        model.isExpanded = true
+                    }
+                }
             }
             Spacer(minLength: 0)
         }
@@ -133,11 +126,101 @@ struct NotchView: View {
         .onChange(of: brightness.changeCount) { _, _ in
             show(.brightness, for: 1.5)
         }
+        .onChange(of: bluetooth.connectCount) { _, _ in
+            if UserDefaults.standard.bool(forKey: SettingsKey.bluetoothPeek) {
+                show(.bluetooth, for: 3)
+            }
+        }
+        .onChange(of: stats.spikeCount) { _, _ in
+            if UserDefaults.standard.bool(forKey: SettingsKey.cpuSpikeAlert) {
+                show(.cpuSpike, for: 4)
+            }
+        }
         .onAppear {
             model.setHasLiveActivity(hasLiveActivity)
         }
         .onChange(of: hasLiveActivity) { _, hasLive in
             model.setHasLiveActivity(hasLive)
+        }
+    }
+
+    private func handleFileDrop(_ providers: [NSItemProvider]) {
+        for provider in providers {
+            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
+                let url: URL?
+                if let data = item as? Data {
+                    url = URL(dataRepresentation: data, relativeTo: nil)
+                } else if let direct = item as? URL {
+                    url = direct
+                } else {
+                    url = nil
+                }
+                guard let url else { return }
+                DispatchQueue.main.async {
+                    shelf.add(urls: [url])
+                    if hasLiveActivity {
+                        model.page = 1
+                    }
+                }
+            }
+        }
+    }
+
+    private var notchBackground: some View {
+        let radius: CGFloat = model.isExpanded ? 28 : (showPeek ? 14 : 10)
+        return NotchShape(bottomRadius: radius)
+            .fill(Color.black)
+            .overlay {
+                if isDropTargeted && showFileShelf {
+                    NotchShape(bottomRadius: radius)
+                        .stroke(Color.accentColor.opacity(0.9), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var notchContent: some View {
+        let peekHeight = model.notchSize.height + 6
+        if model.isExpanded {
+            ExpandedContent(model: model, battery: battery, calendar: calendar, timer: timer,
+                            music: music, shelf: shelf, camera: camera, mic: mic, stats: stats,
+                            topInset: model.notchSize.height)
+                .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .top)))
+        } else if let peek = model.peek {
+            switch peek {
+            case .volume:
+                LevelPeekContent(icon: volumeIcon,
+                                 level: volume.isMuted ? 0 : CGFloat(volume.volume),
+                                 notchWidth: model.notchSize.width,
+                                 height: peekHeight)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            case .brightness:
+                LevelPeekContent(icon: brightness.brightness < 0.5 ? "sun.min.fill" : "sun.max.fill",
+                                 level: CGFloat(brightness.brightness),
+                                 notchWidth: model.notchSize.width,
+                                 height: peekHeight)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            case .timerDone:
+                TimerDonePeekContent(notchWidth: model.notchSize.width, height: peekHeight)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            case .bluetooth:
+                if let device = bluetooth.lastDevice {
+                    BluetoothPeekContent(device: device, notchWidth: model.notchSize.width, height: peekHeight)
+                        .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                }
+            case .cpuSpike:
+                CPUSpikePeekContent(cpuPercent: stats.cpuPercent, notchWidth: model.notchSize.width, height: peekHeight)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            case .charging:
+                ChargingPeekContent(battery: battery, notchWidth: model.notchSize.width, height: peekHeight)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
+        } else {
+            CollapsedContent(battery: battery, timer: timer, music: music, calendar: calendar,
+                             notchWidth: model.notchSize.width,
+                             sideWidth: collapsedSideWidth,
+                             height: model.notchSize.height)
+                .transition(.opacity)
         }
     }
 
@@ -463,15 +546,69 @@ private struct ChargingPeekContent: View {
     }
 }
 
+/// Shown for a few seconds when AirPods or a Bluetooth device connects.
+private struct BluetoothPeekContent: View {
+    let device: BluetoothManager.ConnectedDevice
+    let notchWidth: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Image(systemName: device.icon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.cyan)
+                .frame(width: 80)
+            Spacer().frame(width: notchWidth)
+            Group {
+                if let battery = device.batteryPercent {
+                    Text("\(battery)%")
+                        .foregroundStyle(.cyan)
+                } else {
+                    Text(device.name)
+                        .lineLimit(1)
+                        .foregroundStyle(.white)
+                }
+            }
+            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .frame(width: 80)
+        }
+        .frame(height: height)
+    }
+}
+
+/// Shown briefly when total CPU stays >= 90%.
+private struct CPUSpikePeekContent: View {
+    let cpuPercent: Int
+    let notchWidth: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Image(systemName: "cpu.fill")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.red)
+                .frame(width: 80)
+            Spacer().frame(width: notchWidth)
+            Text("CPU \(cpuPercent)%")
+                .font(.system(size: 12, weight: .semibold, design: .rounded))
+                .foregroundStyle(.red)
+                .frame(width: 80)
+        }
+        .frame(height: height)
+    }
+}
+
 /// Small items on both sides of the real notch.
 private struct CollapsedContent: View {
     @ObservedObject var battery: BatteryManager
     @ObservedObject var timer: TimerManager
     @ObservedObject var music: NowPlayingManager
+    @ObservedObject var calendar: CalendarManager
     let notchWidth: CGFloat
     let sideWidth: CGFloat
     let height: CGFloat
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
+    @AppStorage(SettingsKey.showCalendar) private var showCalendar = true
     @AppStorage(SettingsKey.showBatteryPercent) private var showBatteryPercent = true
 
     private var isOnPower: Bool {
@@ -488,6 +625,13 @@ private struct CollapsedContent: View {
                     Text(timer.remainingText)
                         .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(.orange)
+                } else if showCalendar, calendar.nextEvent?.isStartingSoon == true, calendar.nextEvent?.meetingURL != nil {
+                    HStack(spacing: 3) {
+                        Circle().fill(.red).frame(width: 6, height: 6)
+                        Text("Meet")
+                            .font(.system(size: 10, weight: .bold, design: .rounded))
+                            .foregroundStyle(.red)
+                    }
                 } else {
                     // Current time, updated every minute (no AM/PM so it fits).
                     TimelineView(.everyMinute) { context in
@@ -525,35 +669,46 @@ private struct ExpandedContent: View {
     @ObservedObject var calendar: CalendarManager
     @ObservedObject var timer: TimerManager
     @ObservedObject var music: NowPlayingManager
+    @ObservedObject var shelf: ShelfManager
+    @ObservedObject var camera: CameraMirrorManager
+    @ObservedObject var mic: MicManager
+    @ObservedObject var stats: SystemStatsManager
     let topInset: CGFloat
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
     @AppStorage(SettingsKey.showCalendar) private var showCalendar = true
     @AppStorage(SettingsKey.showTimer) private var showTimer = true
+    @AppStorage(SettingsKey.showFileShelf) private var showFileShelf = true
+    @AppStorage(SettingsKey.showSystemStats) private var showSystemStats = true
 
     private var hasLive: Bool {
         (showMusic && music.track != nil) || (showTimer && timer.isRunning)
     }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             header
-            ZStack(alignment: .top) {
-                if !hasLive {
-                    morePage
-                } else if model.page == 0 {
-                    nowPage
-                        .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity),
-                                                removal: .move(edge: .leading).combined(with: .opacity)))
-                } else {
-                    morePage
-                        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                                removal: .move(edge: .trailing).combined(with: .opacity)))
+            if camera.isActive || camera.permissionDenied {
+                CameraMirrorCard(camera: camera)
+                    .frame(maxHeight: .infinity)
+            } else {
+                ZStack(alignment: .top) {
+                    if !hasLive {
+                        morePage
+                    } else if model.page == 0 {
+                        nowPage
+                            .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity),
+                                                    removal: .move(edge: .leading).combined(with: .opacity)))
+                    } else {
+                        morePage
+                            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                                    removal: .move(edge: .trailing).combined(with: .opacity)))
+                    }
                 }
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .clipped()
-            if hasLive {
-                PageDots(count: 2, current: model.page)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .clipped()
+                if hasLive {
+                    PageDots(count: 2, current: model.page)
+                }
             }
         }
         .foregroundStyle(.white)
@@ -568,19 +723,21 @@ private struct ExpandedContent: View {
     @ViewBuilder private var nowPage: some View {
         let hasMusic = showMusic && music.track != nil
         let hasTimer = showTimer && timer.isRunning
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             if hasMusic { MusicRow(music: music) }
             if hasTimer { TimerRow(timer: timer) }
         }
     }
 
-    /// Calendar, timer controls and the music player when idle.
+    /// Calendar, timer controls, file shelf, system stats, and idle music player.
     private var morePage: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             if showCalendar { NextEventView(calendar: calendar) }
             if showTimer && !timer.isRunning { TimerRow(timer: timer) }
             if showMusic && music.track == nil { MusicRow(music: music) }
-            if !showCalendar && !showTimer && !showMusic {
+            if showFileShelf { ShelfRow(shelf: shelf) }
+            if showSystemStats { SystemStatsRow(stats: stats) }
+            if !showCalendar && !showTimer && !showMusic && !showFileShelf && !showSystemStats {
                 Text("Everything is turned off in Settings")
                     .font(.system(size: 12))
                     .foregroundStyle(.white.opacity(0.6))
@@ -592,26 +749,165 @@ private struct ExpandedContent: View {
     // MARK: Header (every page)
 
     private var header: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 10) {
             TimelineView(.everyMinute) { context in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(context.date, style: .time)
-                        .font(.system(size: 24, weight: .semibold, design: .rounded))
+                        .font(.system(size: 22, weight: .semibold, design: .rounded))
                     Text(context.date.formatted(.dateTime.weekday(.wide).day().month()))
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }
             Spacer()
-            VStack(spacing: 4) {
+            if mic.isAvailable {
+                Button { mic.toggleMute() } label: {
+                    Image(systemName: mic.isMuted ? "mic.slash.fill" : "mic.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(mic.isMuted ? .red : .white.opacity(0.85))
+                        .frame(width: 28, height: 28)
+                        .background((mic.isMuted ? Color.red : Color.white).opacity(0.15), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help(mic.isMuted ? "Unmute Microphone" : "Mute Microphone")
+            }
+            Button { camera.toggle() } label: {
+                Image(systemName: camera.isActive ? "video.fill" : "person.crop.rectangle")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(camera.isActive ? .cyan : .white.opacity(0.85))
+                    .frame(width: 28, height: 28)
+                    .background((camera.isActive ? Color.cyan : Color.white).opacity(0.15), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Quick Camera Mirror")
+            VStack(spacing: 3) {
                 let onPower = battery.isCharging || battery.isPluggedIn
                 Image(systemName: onPower ? "battery.100.bolt" : "battery.75")
-                    .font(.system(size: 22))
+                    .font(.system(size: 20))
                     .foregroundStyle(onPower ? .green : .white)
                 Text("\(battery.level)%")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
             }
         }
+    }
+}
+
+/// Live webcam mirror right below the physical camera.
+private struct CameraMirrorCard: View {
+    @ObservedObject var camera: CameraMirrorManager
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            if camera.permissionDenied {
+                VStack(spacing: 8) {
+                    Text("Camera access is turned off")
+                        .font(.system(size: 12, weight: .semibold))
+                    Button("Open Camera Settings") { camera.openCameraSettings() }
+                        .buttonStyle(PillButtonStyle(color: .cyan))
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+            } else {
+                CameraPreviewView(session: camera.session)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+
+            Button { camera.stop() } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(6)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// Drag-and-drop file tray inside the notch.
+private struct ShelfRow: View {
+    @ObservedObject var shelf: ShelfManager
+
+    var body: some View {
+        if shelf.files.isEmpty {
+            HStack(spacing: 6) {
+                Image(systemName: "tray.and.arrow.down.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.blue)
+                Text("Drop files onto the notch to hold them here")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+        } else {
+            HStack(spacing: 8) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(shelf.files, id: \.self) { url in
+                            HStack(spacing: 4) {
+                                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                                    .resizable()
+                                    .frame(width: 14, height: 14)
+                                Text(url.lastPathComponent)
+                                    .font(.system(size: 10, weight: .medium))
+                                    .lineLimit(1)
+                                    .frame(maxWidth: 70, alignment: .leading)
+                                Button { shelf.remove(url) } label: {
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 8, weight: .bold))
+                                        .foregroundStyle(.white.opacity(0.6))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .background(.white.opacity(0.12), in: Capsule())
+                            .onTapGesture { shelf.open(url) }
+                            .onDrag { NSItemProvider(object: url as NSURL) }
+                        }
+                    }
+                }
+                Button { shelf.airDropAll() } label: {
+                    Image(systemName: "airplayaudio")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.blue)
+                .help("AirDrop files")
+
+                Button { shelf.zipAll() } label: {
+                    Image(systemName: "archivebox.fill")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.orange)
+                .help("Zip all files")
+
+                Button { shelf.clear() } label: {
+                    Image(systemName: "trash")
+                        .font(.system(size: 11))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.white.opacity(0.5))
+                .help("Clear shelf")
+            }
+        }
+    }
+}
+
+/// Live network speed and CPU usage strip.
+private struct SystemStatsRow: View {
+    @ObservedObject var stats: SystemStatsManager
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Label(stats.downloadRate, systemImage: "arrow.down")
+                .foregroundStyle(.green.opacity(0.9))
+            Label(stats.uploadRate, systemImage: "arrow.up")
+                .foregroundStyle(.blue.opacity(0.9))
+            Spacer()
+            Label("\(stats.cpuPercent)%", systemImage: "cpu")
+                .foregroundStyle(stats.cpuPercent >= 90 ? .red : .white.opacity(0.7))
+        }
+        .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
     }
 }
 
@@ -632,12 +928,12 @@ private struct PageDots: View {
     }
 }
 
-/// Next calendar event, or a hint when access is missing.
+/// Next calendar event, with a 1-click Join button when a meeting link exists.
 private struct NextEventView: View {
     @ObservedObject var calendar: CalendarManager
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(spacing: 8) {
             Image(systemName: "calendar")
                 .foregroundStyle(.red)
             VStack(alignment: .leading, spacing: 2) {
@@ -656,8 +952,12 @@ private struct NextEventView: View {
                         .foregroundStyle(.white.opacity(0.6))
                 }
             }
+            Spacer()
+            if let url = calendar.nextEvent?.meetingURL {
+                Button("Join") { NSWorkspace.shared.open(url) }
+                    .buttonStyle(PillButtonStyle(color: calendar.nextEvent?.isStartingSoon == true ? .green : .blue))
+            }
         }
-        .frame(maxWidth: 150, alignment: .leading)
     }
 }
 

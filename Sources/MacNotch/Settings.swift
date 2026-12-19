@@ -11,13 +11,20 @@ enum SettingsKey {
     static let chargingAnimation = "chargingAnimation"
     static let volumeHUD = "volumeHUD"
     static let brightnessHUD = "brightnessHUD"
+    static let bluetoothPeek = "bluetoothPeek"
+    static let cpuSpikeAlert = "cpuSpikeAlert"
+    static let showSystemStats = "showSystemStats"
+    static let showFileShelf = "showFileShelf"
     static let autoUpdateCheck = "autoUpdateCheck"
 
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             showMusic: true, showCalendar: true, showTimer: true,
             showBatteryPercent: true, chargingAnimation: true,
-            volumeHUD: true, brightnessHUD: true, autoUpdateCheck: true,
+            volumeHUD: true, brightnessHUD: true,
+            bluetoothPeek: true, cpuSpikeAlert: true,
+            showSystemStats: true, showFileShelf: true,
+            autoUpdateCheck: true,
         ])
     }
 }
@@ -31,6 +38,10 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.chargingAnimation) private var chargingAnimation = true
     @AppStorage(SettingsKey.volumeHUD) private var volumeHUD = true
     @AppStorage(SettingsKey.brightnessHUD) private var brightnessHUD = true
+    @AppStorage(SettingsKey.bluetoothPeek) private var bluetoothPeek = true
+    @AppStorage(SettingsKey.cpuSpikeAlert) private var cpuSpikeAlert = true
+    @AppStorage(SettingsKey.showSystemStats) private var showSystemStats = true
+    @AppStorage(SettingsKey.showFileShelf) private var showFileShelf = true
     @AppStorage(SettingsKey.autoUpdateCheck) private var autoUpdateCheck = true
 
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -42,10 +53,14 @@ struct SettingsView: View {
                 Toggle("Music player", isOn: $showMusic)
                 Toggle("Calendar event", isOn: $showCalendar)
                 Toggle("Timer", isOn: $showTimer)
+                Toggle("File shelf (drag & drop)", isOn: $showFileShelf)
+                Toggle("Network & CPU stats", isOn: $showSystemStats)
                 Toggle("Battery % when closed", isOn: $showBatteryPercent)
             }
             Section("Pop-ups") {
                 Toggle("Charging animation", isOn: $chargingAnimation)
+                Toggle("Bluetooth connect peek", isOn: $bluetoothPeek)
+                Toggle("CPU spike alert", isOn: $cpuSpikeAlert)
                 Toggle("Volume HUD", isOn: $volumeHUD)
                 Toggle("Brightness HUD", isOn: $brightnessHUD)
                 Text("When a HUD is off, macOS shows its own pop-up instead.")
