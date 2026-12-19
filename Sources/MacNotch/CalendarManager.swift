@@ -1,3 +1,4 @@
+import AppKit
 import EventKit
 import Foundation
 
@@ -23,6 +24,15 @@ final class CalendarManager: ObservableObject {
             forName: .EKEventStoreChanged, object: store, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
+        }
+        // Re-check permission and refresh when returning from System Settings.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.hasAccess = EKEventStore.authorizationStatus(for: .event) == .fullAccess
+                self?.refresh()
+            }
         }
         // Refresh every minute so a finished event drops off.
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in

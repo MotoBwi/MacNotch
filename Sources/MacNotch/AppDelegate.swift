@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private let mediaKeyTap = MediaKeyTap()
     private let settingsWindow = SettingsWindowController()
+    private let permissionsWindow = PermissionsWindowController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         SettingsKey.registerDefaults()
@@ -15,6 +16,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         mediaKeyTap.start()
         UpdateManager.shared.startAutomaticChecks()
+
+        // Check required permissions shortly after launch so any initial prompts settle.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            self?.permissionsWindow.showIfNeeded()
+        }
 
         // Re-place the panel when displays change (plug/unplug, resolution).
         NotificationCenter.default.addObserver(
@@ -39,6 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.target = self
         menu.addItem(settings)
 
+        let permissions = NSMenuItem(title: "Permissions…", action: #selector(openPermissions), keyEquivalent: "")
+        permissions.target = self
+        menu.addItem(permissions)
+
         let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         update.target = self
         menu.addItem(update)
@@ -61,6 +71,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openSettings() {
         settingsWindow.show()
+    }
+
+    @objc private func openPermissions() {
+        permissionsWindow.show()
     }
 
     @objc private func checkForUpdates() {

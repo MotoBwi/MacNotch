@@ -8,8 +8,5 @@ dist/
 # Third-party binaries must never be committed
 *.dmg
 
-# Local notes
-ALCOVE_ANALYSIS.md
-
 # macOS
 .DS_Store

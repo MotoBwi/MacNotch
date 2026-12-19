@@ -15,10 +15,9 @@ final class MediaKeyTap {
     private static let brightnessUp: Int = 2
     private static let brightnessDown: Int = 3
 
-    /// Shows the macOS Accessibility prompt if permission is missing, then starts the tap.
+    /// Starts the tap if Accessibility is already granted, otherwise waits for permission.
     func start() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        if AXIsProcessTrustedWithOptions(options) {
+        if AXIsProcessTrusted() {
             createTap()
         } else {
             // Wait until the user turns MacNotch on in System Settings.

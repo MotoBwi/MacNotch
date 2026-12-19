@@ -6,14 +6,23 @@ final class NotchModel: ObservableObject {
     @Published var isExpanded = false
     /// Short "live activity" that opens the notch by itself for a few seconds.
     @Published var peek: Peek?
-    /// Expanded page: 0 = live items, 1 = everything else.
+    /// Expanded page: 0 = live items (or main page when nothing is live), 1 = more.
     @Published var page = 0
-    static let pageCount = 2
+    @Published private(set) var pageCount = 1
+
+    func setHasLiveActivity(_ hasLive: Bool) {
+        let newCount = hasLive ? 2 : 1
+        guard newCount != pageCount else { return }
+        pageCount = newCount
+        if page >= newCount {
+            page = max(0, newCount - 1)
+        }
+    }
 
     /// Called by the hosting view on a two-finger horizontal swipe (+1 next, -1 previous).
     func swipe(_ direction: Int) {
-        guard isExpanded else { return }
-        let target = min(max(page + direction, 0), Self.pageCount - 1)
+        guard isExpanded, pageCount > 1 else { return }
+        let target = min(max(page + direction, 0), pageCount - 1)
         guard target != page else { return }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { page = target }
     }
@@ -35,6 +44,20 @@ struct NotchView: View {
     @ObservedObject private var volume = VolumeManager.shared
     @ObservedObject private var brightness = BrightnessManager.shared
     @State private var peekTask: Task<Void, Never>?
+    @AppStorage(SettingsKey.showMusic) private var showMusic = true
+    @AppStorage(SettingsKey.showTimer) private var showTimer = true
+
+    private var hasLiveActivity: Bool {
+        (showMusic && music.track != nil) || (showTimer && timer.isRunning)
+    }
+
+    private var isOnPower: Bool {
+        battery.isCharging || battery.isPluggedIn
+    }
+
+    private var collapsedSideWidth: CGFloat {
+        (isOnPower && UserDefaults.standard.bool(forKey: SettingsKey.showBatteryPercent)) ? 60 : 40
+    }
 
     private var showPeek: Bool { model.peek != nil && !model.isExpanded }
 
@@ -43,7 +66,7 @@ struct NotchView: View {
         if showPeek {
             return CGSize(width: model.notchSize.width + 160, height: model.notchSize.height + 6)
         }
-        return CGSize(width: model.notchSize.width + 80, height: model.notchSize.height)
+        return CGSize(width: model.notchSize.width + collapsedSideWidth * 2, height: model.notchSize.height)
     }
 
     var body: some View {
@@ -78,6 +101,7 @@ struct NotchView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8)))
                 } else {
                     CollapsedContent(battery: battery, timer: timer, music: music, notchWidth: model.notchSize.width,
+                                     sideWidth: collapsedSideWidth,
                                      height: model.notchSize.height)
                         .transition(.opacity)
                 }
@@ -108,6 +132,12 @@ struct NotchView: View {
         }
         .onChange(of: brightness.changeCount) { _, _ in
             show(.brightness, for: 1.5)
+        }
+        .onAppear {
+            model.setHasLiveActivity(hasLiveActivity)
+        }
+        .onChange(of: hasLiveActivity) { _, hasLive in
+            model.setHasLiveActivity(hasLive)
         }
     }
 
@@ -439,9 +469,14 @@ private struct CollapsedContent: View {
     @ObservedObject var timer: TimerManager
     @ObservedObject var music: NowPlayingManager
     let notchWidth: CGFloat
+    let sideWidth: CGFloat
     let height: CGFloat
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
     @AppStorage(SettingsKey.showBatteryPercent) private var showBatteryPercent = true
+
+    private var isOnPower: Bool {
+        battery.isCharging || battery.isPluggedIn
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -462,15 +497,22 @@ private struct CollapsedContent: View {
                     }
                 }
             }
-            .frame(width: 40)
+            .frame(width: sideWidth)
             Spacer().frame(width: notchWidth)
-            Text("\(battery.level)%")
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .foregroundStyle(battery.isCharging ? .green : .white)
-                .opacity(showBatteryPercent ? 1 : 0)
-                .frame(width: 40)
+            HStack(spacing: 3) {
+                Text("\(battery.level)%")
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                if isOnPower {
+                    Image(systemName: "battery.100.bolt")
+                        .font(.system(size: 11))
+                }
+            }
+            .foregroundStyle(isOnPower ? .green : .white)
+            .opacity(showBatteryPercent ? 1 : 0)
+            .frame(width: sideWidth)
         }
         .frame(height: height)
+        .animation(.easeInOut(duration: 0.25), value: isOnPower)
     }
 }
 
@@ -488,11 +530,17 @@ private struct ExpandedContent: View {
     @AppStorage(SettingsKey.showCalendar) private var showCalendar = true
     @AppStorage(SettingsKey.showTimer) private var showTimer = true
 
+    private var hasLive: Bool {
+        (showMusic && music.track != nil) || (showTimer && timer.isRunning)
+    }
+
     var body: some View {
         VStack(spacing: 12) {
             header
             ZStack(alignment: .top) {
-                if model.page == 0 {
+                if !hasLive {
+                    morePage
+                } else if model.page == 0 {
                     nowPage
                         .transition(.asymmetric(insertion: .move(edge: .leading).combined(with: .opacity),
                                                 removal: .move(edge: .leading).combined(with: .opacity)))
@@ -504,7 +552,9 @@ private struct ExpandedContent: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
             .clipped()
-            PageDots(count: NotchModel.pageCount, current: model.page)
+            if hasLive {
+                PageDots(count: 2, current: model.page)
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 24)
@@ -514,27 +564,13 @@ private struct ExpandedContent: View {
 
     // MARK: Pages
 
-    /// Only live things. Empty state when nothing is running.
+    /// Only live things (shown when music or a timer is active).
     @ViewBuilder private var nowPage: some View {
         let hasMusic = showMusic && music.track != nil
         let hasTimer = showTimer && timer.isRunning
         VStack(spacing: 14) {
             if hasMusic { MusicRow(music: music) }
             if hasTimer { TimerRow(timer: timer) }
-            if !hasMusic && !hasTimer {
-                VStack(spacing: 6) {
-                    Image(systemName: "moon.zzz.fill")
-                        .font(.system(size: 20))
-                        .foregroundStyle(.white.opacity(0.4))
-                    Text("Nothing running right now")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.6))
-                    Text("Swipe with two fingers for more")
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.4))
-                }
-                .padding(.top, 8)
-            }
         }
     }
 
@@ -568,9 +604,10 @@ private struct ExpandedContent: View {
             }
             Spacer()
             VStack(spacing: 4) {
-                Image(systemName: battery.isCharging ? "battery.100.bolt" : "battery.75")
+                let onPower = battery.isCharging || battery.isPluggedIn
+                Image(systemName: onPower ? "battery.100.bolt" : "battery.75")
                     .font(.system(size: 22))
-                    .foregroundStyle(battery.isCharging ? .green : .white)
+                    .foregroundStyle(onPower ? .green : .white)
                 Text("\(battery.level)%")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
             }
