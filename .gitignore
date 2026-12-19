@@ -1,0 +1,15 @@
+# SwiftPM build output
+.build/
+.swiftpm/
+
+# App bundles and installers made by build-app.sh / release.sh
+dist/
+
+# Third-party binaries must never be committed
+*.dmg
+
+# Local notes
+ALCOVE_ANALYSIS.md
+
+# macOS
+.DS_Store

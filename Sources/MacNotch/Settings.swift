@@ -1,0 +1,97 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+
+/// UserDefaults keys for every on/off option. All default to on.
+enum SettingsKey {
+    static let showMusic = "showMusic"
+    static let showCalendar = "showCalendar"
+    static let showTimer = "showTimer"
+    static let showBatteryPercent = "showBatteryPercent"
+    static let chargingAnimation = "chargingAnimation"
+    static let volumeHUD = "volumeHUD"
+    static let brightnessHUD = "brightnessHUD"
+
+    static func registerDefaults() {
+        UserDefaults.standard.register(defaults: [
+            showMusic: true, showCalendar: true, showTimer: true,
+            showBatteryPercent: true, chargingAnimation: true,
+            volumeHUD: true, brightnessHUD: true,
+        ])
+    }
+}
+
+/// The settings form.
+struct SettingsView: View {
+    @AppStorage(SettingsKey.showMusic) private var showMusic = true
+    @AppStorage(SettingsKey.showCalendar) private var showCalendar = true
+    @AppStorage(SettingsKey.showTimer) private var showTimer = true
+    @AppStorage(SettingsKey.showBatteryPercent) private var showBatteryPercent = true
+    @AppStorage(SettingsKey.chargingAnimation) private var chargingAnimation = true
+    @AppStorage(SettingsKey.volumeHUD) private var volumeHUD = true
+    @AppStorage(SettingsKey.brightnessHUD) private var brightnessHUD = true
+
+    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var loginError: String?
+
+    var body: some View {
+        Form {
+            Section("Notch content") {
+                Toggle("Music player", isOn: $showMusic)
+                Toggle("Calendar event", isOn: $showCalendar)
+                Toggle("Timer", isOn: $showTimer)
+                Toggle("Battery % when closed", isOn: $showBatteryPercent)
+            }
+            Section("Pop-ups") {
+                Toggle("Charging animation", isOn: $chargingAnimation)
+                Toggle("Volume HUD", isOn: $volumeHUD)
+                Toggle("Brightness HUD", isOn: $brightnessHUD)
+                Text("When a HUD is off, macOS shows its own pop-up instead.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Section("General") {
+                Toggle("Launch at login", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
+                if let loginError {
+                    Text(loginError).font(.caption).foregroundStyle(.red)
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 380)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        // Skip when the toggle was reset after an error.
+        guard enabled != (SMAppService.mainApp.status == .enabled) else { return }
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            loginError = nil
+        } catch {
+            loginError = "Could not change: \(error.localizedDescription)"
+            launchAtLogin = SMAppService.mainApp.status == .enabled
+        }
+    }
+}
+
+/// Opens one settings window and brings it to the front.
+@MainActor
+final class SettingsWindowController {
+    private var window: NSWindow?
+
+    func show() {
+        if window == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+            window.title = "MacNotch Settings"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            self.window = window
+        }
+        // Agent apps are never "active" by default, so activate first.
+        NSApp.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
