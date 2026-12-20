@@ -15,6 +15,7 @@ enum SettingsKey {
     static let cpuSpikeAlert = "cpuSpikeAlert"
     static let showSystemStats = "showSystemStats"
     static let showFileShelf = "showFileShelf"
+    static let notificationIcon = "notificationIcon"
     static let autoUpdateCheck = "autoUpdateCheck"
 
     static func registerDefaults() {
@@ -24,6 +25,7 @@ enum SettingsKey {
             volumeHUD: true, brightnessHUD: true,
             bluetoothPeek: true, cpuSpikeAlert: true,
             showSystemStats: true, showFileShelf: true,
+            notificationIcon: true,
             autoUpdateCheck: true,
         ])
     }
@@ -42,6 +44,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.cpuSpikeAlert) private var cpuSpikeAlert = true
     @AppStorage(SettingsKey.showSystemStats) private var showSystemStats = true
     @AppStorage(SettingsKey.showFileShelf) private var showFileShelf = true
+    @AppStorage(SettingsKey.notificationIcon) private var notificationIcon = true
     @AppStorage(SettingsKey.autoUpdateCheck) private var autoUpdateCheck = true
 
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -62,6 +65,7 @@ struct SettingsView: View {
                 Toggle("Bluetooth connect peek", isOn: $bluetoothPeek)
                 Toggle("CPU spike alert", isOn: $cpuSpikeAlert)
                 #if !APP_STORE
+                Toggle("Notification app icon (5s)", isOn: $notificationIcon)
                 Toggle("Volume HUD", isOn: $volumeHUD)
                 Toggle("Brightness HUD", isOn: $brightnessHUD)
                 Text("When a HUD is off, macOS shows its own pop-up instead.")

@@ -46,6 +46,8 @@ rm -rf "$APP" "$DMG"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/MacNotch"
 cp Sources/MacNotch/Info.plist "$APP/Contents/Info.plist"
+# Info.plist uses an Xcode placeholder for the bundle ID; fill it in for SwiftPM builds.
+plutil -replace CFBundleIdentifier -string com.macnotch.app "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 

@@ -84,9 +84,9 @@ final class NowPlayingManager: ObservableObject {
             script = kind.youTubeScript(body: kind.runJS(
                 "var v=document.querySelector('video'); if(v){v.currentTime=\(value)}"))
         }
-        scriptQueue.async {
+        scriptQueue.async { [weak self] in
             _ = Self.runScript(script)
-            DispatchQueue.main.async { [weak self] in self?.refreshSoon() }
+            DispatchQueue.main.async { self?.refreshSoon() }
         }
     }
 
@@ -106,9 +106,9 @@ final class NowPlayingManager: ObservableObject {
             // Needs "Allow JavaScript from Apple Events" in the browser; fails silently otherwise.
             script = kind.youTubeScript(body: kind.runJS(js))
         }
-        scriptQueue.async {
+        scriptQueue.async { [weak self] in
             _ = Self.runScript(script)
-            DispatchQueue.main.async { [weak self] in self?.refreshSoon() }
+            DispatchQueue.main.async { self?.refreshSoon() }
         }
     }
 
@@ -149,7 +149,7 @@ final class NowPlayingManager: ObservableObject {
             source = "none"
             return
         }
-        scriptQueue.async {
+        scriptQueue.async { [weak self] in
             var found: Track?
             for player in players {
                 if let output = Self.runScript(player.readScript),
@@ -158,7 +158,7 @@ final class NowPlayingManager: ObservableObject {
                     break
                 }
             }
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.async {
                 self?.track = found
                 self?.source = found == nil ? "none" : "AppleScript"
                 self?.updateMusicArtwork()
@@ -175,13 +175,13 @@ final class NowPlayingManager: ObservableObject {
         }
         guard artworkForTitle != track.title else { return }
         artworkForTitle = track.title
-        scriptQueue.async {
+        scriptQueue.async { [weak self] in
             var error: NSDictionary?
             let result = NSAppleScript(source: """
                 tell application "Music" to get raw data of artwork 1 of current track
                 """)?.executeAndReturnError(&error)
             let data = error == nil ? result?.data : nil
-            DispatchQueue.main.async { [weak self] in self?.artworkData = data }
+            DispatchQueue.main.async { self?.artworkData = data }
         }
     }
 

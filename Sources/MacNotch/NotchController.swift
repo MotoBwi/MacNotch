@@ -10,13 +10,68 @@ final class NotchPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
-        level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        // As high as possible but BELOW the drag image layer (500). At `.maximumWindow`
+        // macOS never delivers Finder drags to this panel, which broke the file shelf.
+        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.draggingWindow)) - 1)
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        hidesOnDeactivate = false
+        canHide = false
         isMovable = false
     }
 
-    override var canBecomeKey: Bool { false }
+    var allowKeyInput = false
+    override var canBecomeKey: Bool { allowKeyInput }
     override var canBecomeMain: Bool { false }
+}
+
+/// Panel content view that receives files dragged from Finder.
+///
+/// Why not do this in the hosting view: NSHostingView manages its own registered
+/// drag types from the SwiftUI tree. With no `.onDrop` in SwiftUI it clears them,
+/// which silently removed our `.fileURL` registration. A plain NSView parent keeps it.
+final class DropContainerView: NSView {
+    var onDragTargeted: ((Bool) -> Void)?
+    var onFilesDropped: (([URL]) -> Void)?
+
+    init(content: NSView) {
+        super.init(frame: content.frame)
+        content.frame = bounds
+        content.autoresizingMask = [.width, .height]
+        addSubview(content)
+        registerForDraggedTypes([.fileURL])
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let urls = Self.extractFileURLs(from: sender)
+        guard !urls.isEmpty else { return [] }
+        onDragTargeted?(true)
+        return .copy
+    }
+
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        let urls = Self.extractFileURLs(from: sender)
+        return urls.isEmpty ? [] : .copy
+    }
+
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) {
+        onDragTargeted?(false)
+    }
+
+    override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
+        onDragTargeted?(false)
+        let urls = Self.extractFileURLs(from: sender)
+        guard !urls.isEmpty else { return false }
+        onFilesDropped?(urls)
+        return true
+    }
+
+    private static func extractFileURLs(from sender: any NSDraggingInfo) -> [URL] {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
+        return (sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL]) ?? []
+    }
 }
 
 /// Lets the first click hit SwiftUI buttons even though the panel never becomes active.
@@ -28,6 +83,10 @@ final class ClickThroughHostingView<Content: View>: NSHostingView<Content> {
     private var swipeDistance: CGFloat = 0
     private var didSwipeThisGesture = false
     private let swipeThreshold: CGFloat = 40
+
+    /// File drags must reach DropContainerView (our superview), so this view
+    /// never registers as a drag destination itself.
+    override func registerForDraggedTypes(_ newTypes: [NSPasteboard.PasteboardType]) {}
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -86,9 +145,31 @@ final class NotchController {
             MainActor.assumeIsolated { model?.swipe(direction) }
         }
         hosting.frame = NSRect(origin: .zero, size: Self.expandedSize)
-        panel.contentView = hosting
+        hosting.unregisterDraggedTypes()
+
+        let container = DropContainerView(content: hosting)
+        container.onDragTargeted = { [weak model] targeted in
+            MainActor.assumeIsolated { model?.setDragTargeted(targeted) }
+        }
+        container.onFilesDropped = { [weak model] urls in
+            MainActor.assumeIsolated { model?.dropFiles(urls) }
+        }
+        panel.contentView = container
+        model.onKeyInputChanged = { [weak panel] enabled in
+            panel?.allowKeyInput = enabled
+            if enabled {
+                panel?.makeKey()
+            }
+        }
         panel.orderFrontRegardless()
         self.panel = panel
+
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak panel] _ in
+            MainActor.assumeIsolated { panel?.orderFrontRegardless() }
+        }
     }
 
     func reposition() {

@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupStatusItem()
         #if !APP_STORE
         mediaKeyTap.start()
+        NotificationMonitor.shared.start()
         UpdateManager.shared.startAutomaticChecks()
         #endif
 

@@ -165,15 +165,16 @@ final class UpdateManager {
     /// A tiny shell script waits for this app to quit, swaps the bundle, and opens it again.
     private func relaunch(replacingWith newApp: URL) throws {
         let target = Bundle.main.bundlePath
+        let pid = String(ProcessInfo.processInfo.processIdentifier)
         let script = """
-        while kill -0 \(ProcessInfo.processInfo.processIdentifier) 2>/dev/null; do sleep 0.2; done
-        rm -rf "\(target).old"
-        mv "\(target)" "\(target).old" && mv "\(newApp.path)" "\(target)" && rm -rf "\(target).old"
-        open "\(target)"
+        while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+        rm -rf "$2.old"
+        mv "$2" "$2.old" && mv "$3" "$2" && rm -rf "$2.old"
+        open "$2"
         """
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", script]
+        process.arguments = ["-c", script, "_", pid, target, newApp.path]
         try process.run()
         NSApp.terminate(nil)
     }

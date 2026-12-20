@@ -26,6 +26,7 @@
 		B10000170000000000000001 /* UpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000170000000000000001 /* UpdateManager.swift */; };
 		B10000180000000000000001 /* VolumeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000180000000000000001 /* VolumeManager.swift */; };
 		B10000190000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000190000000000000001 /* main.swift */; };
+		B10000210000000000000001 /* NotificationMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000230000000000000001 /* NotificationMonitor.swift */; };
 		B10000200000000000000001 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = A10000200000000000000001 /* AppIcon.icns */; };
 /* End PBXBuildFile section */
 
@@ -53,6 +54,7 @@
 		A10000200000000000000001 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; name = AppIcon.icns; path = Resources/AppIcon.icns; sourceTree = "<group>"; };
 		A10000210000000000000001 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000220000000000000001 /* MacNotch-AppStore.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "MacNotch-AppStore.entitlements"; sourceTree = "<group>"; };
+		A10000230000000000000001 /* NotificationMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationMonitor.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -97,6 +99,7 @@
 				A10000080000000000000001 /* MicManager.swift */,
 				A10000090000000000000001 /* NotchController.swift */,
 				A10000100000000000000001 /* NotchView.swift */,
+				A10000230000000000000001 /* NotificationMonitor.swift */,
 				A10000110000000000000001 /* NowPlayingManager.swift */,
 				A10000120000000000000001 /* PermissionsManager.swift */,
 				A10000130000000000000001 /* Settings.swift */,
@@ -193,6 +196,7 @@
 				B10000080000000000000001 /* MicManager.swift in Sources */,
 				B10000090000000000000001 /* NotchController.swift in Sources */,
 				B10000100000000000000001 /* NotchView.swift in Sources */,
+				B10000210000000000000001 /* NotificationMonitor.swift in Sources */,
 				B10000110000000000000001 /* NowPlayingManager.swift in Sources */,
 				B10000120000000000000001 /* PermissionsManager.swift in Sources */,
 				B10000130000000000000001 /* Settings.swift in Sources */,

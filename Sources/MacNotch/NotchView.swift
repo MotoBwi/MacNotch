@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 @MainActor
 final class NotchModel: ObservableObject {
@@ -10,6 +9,25 @@ final class NotchModel: ObservableObject {
     /// Expanded page: 0 = live items (or main page when nothing is live), 1 = more.
     @Published var page = 0
     @Published private(set) var pageCount = 1
+    @Published var isReplying = false
+    @Published var isDropTargeted = false
+    var onKeyInputChanged: ((Bool) -> Void)?
+    var onFilesDropped: (([URL]) -> Void)?
+
+    func setDragTargeted(_ targeted: Bool) {
+        guard UserDefaults.standard.bool(forKey: SettingsKey.showFileShelf) else { return }
+        isDropTargeted = targeted
+        if targeted && !isExpanded {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                isExpanded = true
+            }
+        }
+    }
+
+    func dropFiles(_ urls: [URL]) {
+        guard UserDefaults.standard.bool(forKey: SettingsKey.showFileShelf) else { return }
+        onFilesDropped?(urls)
+    }
 
     func setHasLiveActivity(_ hasLive: Bool) {
         let newCount = hasLive ? 2 : 1
@@ -49,18 +67,27 @@ struct NotchView: View {
     @StateObject private var mic = MicManager()
     @StateObject private var bluetooth = BluetoothManager()
     @StateObject private var stats = SystemStatsManager()
+    #if !APP_STORE
+    @ObservedObject private var notifications = NotificationMonitor.shared
+    #endif
     @ObservedObject private var volume = VolumeManager.shared
     #if !APP_STORE
     @ObservedObject private var brightness = BrightnessManager.shared
     #endif
     @State private var peekTask: Task<Void, Never>?
-    @State private var isDropTargeted = false
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
     @AppStorage(SettingsKey.showTimer) private var showTimer = true
     @AppStorage(SettingsKey.showFileShelf) private var showFileShelf = true
 
     private var hasLiveActivity: Bool {
-        (showMusic && music.track != nil) || (showTimer && timer.isRunning)
+        let hasNotifs: Bool = {
+            #if !APP_STORE
+            !notifications.items.isEmpty
+            #else
+            false
+            #endif
+        }()
+        return (showMusic && music.track != nil) || (showTimer && timer.isRunning) || hasNotifs
     }
 
     private var isOnPower: Bool {
@@ -90,24 +117,14 @@ struct NotchView: View {
             .frame(width: size.width, height: size.height)
             .contentShape(Rectangle())
             .onHover { hovering in
+                if !hovering && (model.isReplying || model.isDropTargeted) { return }
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                     model.isExpanded = hovering
                 }
                 if !hovering {
                     model.page = 0
+                    model.onKeyInputChanged?(false)
                     camera.stop()
-                }
-            }
-            .onDrop(of: [.fileURL], isTargeted: $isDropTargeted) { providers in
-                guard showFileShelf else { return false }
-                handleFileDrop(providers)
-                return true
-            }
-            .onChange(of: isDropTargeted) { _, targeted in
-                if targeted && showFileShelf && !model.isExpanded {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                        model.isExpanded = true
-                    }
                 }
             }
             Spacer(minLength: 0)
@@ -142,31 +159,17 @@ struct NotchView: View {
         }
         .onAppear {
             model.setHasLiveActivity(hasLiveActivity)
+            let shelfRef = shelf
+            let modelRef = model
+            model.onFilesDropped = { [weak shelfRef, weak modelRef] urls in
+                shelfRef?.add(urls: urls)
+                if let modelRef, modelRef.pageCount > 1 {
+                    modelRef.page = 1
+                }
+            }
         }
         .onChange(of: hasLiveActivity) { _, hasLive in
             model.setHasLiveActivity(hasLive)
-        }
-    }
-
-    private func handleFileDrop(_ providers: [NSItemProvider]) {
-        for provider in providers {
-            provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier, options: nil) { item, _ in
-                let url: URL?
-                if let data = item as? Data {
-                    url = URL(dataRepresentation: data, relativeTo: nil)
-                } else if let direct = item as? URL {
-                    url = direct
-                } else {
-                    url = nil
-                }
-                guard let url else { return }
-                DispatchQueue.main.async {
-                    shelf.add(urls: [url])
-                    if hasLiveActivity {
-                        model.page = 1
-                    }
-                }
-            }
         }
     }
 
@@ -175,7 +178,7 @@ struct NotchView: View {
         return NotchShape(bottomRadius: radius)
             .fill(Color.black)
             .overlay {
-                if isDropTargeted && showFileShelf {
+                if model.isDropTargeted && showFileShelf {
                     NotchShape(bottomRadius: radius)
                         .stroke(Color.accentColor.opacity(0.9), style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
                 }
@@ -610,44 +613,49 @@ private struct CollapsedContent: View {
     @ObservedObject var timer: TimerManager
     @ObservedObject var music: NowPlayingManager
     @ObservedObject var calendar: CalendarManager
+    #if !APP_STORE
+    @ObservedObject private var notifications = NotificationMonitor.shared
+    #endif
     let notchWidth: CGFloat
     let sideWidth: CGFloat
     let height: CGFloat
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
     @AppStorage(SettingsKey.showCalendar) private var showCalendar = true
     @AppStorage(SettingsKey.showBatteryPercent) private var showBatteryPercent = true
+    @AppStorage(SettingsKey.notificationIcon) private var showNotificationIcon = true
 
     private var isOnPower: Bool {
         battery.isCharging || battery.isPluggedIn
     }
 
+    private var hasNotificationIcon: Bool {
+        #if !APP_STORE
+        showNotificationIcon && notifications.activeIcon != nil
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         HStack(spacing: 0) {
             Group {
-                if showMusic && music.track?.isPlaying == true && !timer.isRunning {
-                    EqualizerView()
-                } else if timer.isRunning {
-                    // Keep the countdown visible while the notch is closed.
-                    Text(timer.remainingText)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(.orange)
-                } else if showCalendar, calendar.nextEvent?.isStartingSoon == true, calendar.nextEvent?.meetingURL != nil {
-                    HStack(spacing: 3) {
-                        Circle().fill(.red).frame(width: 6, height: 6)
-                        Text("Meet")
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .foregroundStyle(.red)
-                    }
+                #if !APP_STORE
+                if showNotificationIcon, let icon = notifications.activeIcon {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
                 } else {
-                    // Current time, updated every minute (no AM/PM so it fits).
-                    TimelineView(.everyMinute) { context in
-                        Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
-                            .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
-                            .foregroundStyle(.white)
-                    }
+                    defaultLeftContent
                 }
+                #else
+                defaultLeftContent
+                #endif
             }
             .frame(width: sideWidth)
+            .animation(.spring(response: 0.3, dampingFraction: 0.8), value: hasNotificationIcon)
             Spacer().frame(width: notchWidth)
             HStack(spacing: 3) {
                 Text("\(battery.level)%")
@@ -664,6 +672,32 @@ private struct CollapsedContent: View {
         .frame(height: height)
         .animation(.easeInOut(duration: 0.25), value: isOnPower)
     }
+
+    @ViewBuilder
+    private var defaultLeftContent: some View {
+        if showMusic && music.track?.isPlaying == true && !timer.isRunning {
+            EqualizerView()
+        } else if timer.isRunning {
+            // Keep the countdown visible while the notch is closed.
+            Text(timer.remainingText)
+                .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(.orange)
+        } else if showCalendar, calendar.nextEvent?.isStartingSoon == true, calendar.nextEvent?.meetingURL != nil {
+            HStack(spacing: 3) {
+                Circle().fill(.red).frame(width: 6, height: 6)
+                Text("Meet")
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .foregroundStyle(.red)
+            }
+        } else {
+            // Current time, updated every minute (no AM/PM so it fits).
+            TimelineView(.everyMinute) { context in
+                Text(context.date, format: .dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+                    .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(.white)
+            }
+        }
+    }
 }
 
 /// Bigger island shown on hover, split into pages.
@@ -679,6 +713,9 @@ private struct ExpandedContent: View {
     @ObservedObject var camera: CameraMirrorManager
     @ObservedObject var mic: MicManager
     @ObservedObject var stats: SystemStatsManager
+    #if !APP_STORE
+    @ObservedObject private var notifications = NotificationMonitor.shared
+    #endif
     let topInset: CGFloat
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
     @AppStorage(SettingsKey.showCalendar) private var showCalendar = true
@@ -687,7 +724,14 @@ private struct ExpandedContent: View {
     @AppStorage(SettingsKey.showSystemStats) private var showSystemStats = true
 
     private var hasLive: Bool {
-        (showMusic && music.track != nil) || (showTimer && timer.isRunning)
+        let hasNotifs: Bool = {
+            #if !APP_STORE
+            !notifications.items.isEmpty
+            #else
+            false
+            #endif
+        }()
+        return (showMusic && music.track != nil) || (showTimer && timer.isRunning) || hasNotifs
     }
 
     var body: some View {
@@ -725,11 +769,19 @@ private struct ExpandedContent: View {
 
     // MARK: Pages
 
-    /// Only live things (shown when music or a timer is active).
+    /// Only live things (notifications, music, or timer).
     @ViewBuilder private var nowPage: some View {
         let hasMusic = showMusic && music.track != nil
         let hasTimer = showTimer && timer.isRunning
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
+            #if !APP_STORE
+            if !notifications.items.isEmpty {
+                NotificationsListView(notifications: notifications) { replying in
+                    model.isReplying = replying
+                    model.onKeyInputChanged?(replying)
+                }
+            }
+            #endif
             if hasMusic { MusicRow(music: music) }
             if hasTimer { TimerRow(timer: timer) }
         }
@@ -916,6 +968,151 @@ private struct SystemStatsRow: View {
         .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
     }
 }
+
+#if !APP_STORE
+/// Recent notifications shown on Page 0 with View, Clear, and Direct Reply.
+private struct NotificationsListView: View {
+    @ObservedObject var notifications: NotificationMonitor
+    let onKeyInput: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Label("Notifications", systemImage: "bell.badge.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.75))
+                Spacer()
+                Button("Clear All") {
+                    onKeyInput(false)
+                    notifications.clearAll()
+                }
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.6))
+                .buttonStyle(.plain)
+            }
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 6) {
+                    ForEach(notifications.items) { item in
+                        NotificationCard(item: item, notifications: notifications, onKeyInput: onKeyInput)
+                    }
+                }
+            }
+            .frame(maxHeight: 130)
+        }
+    }
+}
+
+private struct NotificationCard: View {
+    let item: NotificationMonitor.NotificationItem
+    @ObservedObject var notifications: NotificationMonitor
+    let onKeyInput: (Bool) -> Void
+
+    @State private var isReplying = false
+    @State private var replyText = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(nsImage: item.appIcon)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 24, height: 24)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 4) {
+                        Text(item.title)
+                            .font(.system(size: 11, weight: .semibold))
+                            .lineLimit(1)
+                        Spacer()
+                        Text(item.date, style: .time)
+                            .font(.system(size: 9))
+                            .foregroundStyle(.white.opacity(0.45))
+                    }
+                    if !item.body.isEmpty {
+                        Text(item.body)
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(2)
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
+                Button("View") {
+                    onKeyInput(false)
+                    notifications.open(item)
+                }
+                .buttonStyle(MiniActionStyle(color: .blue))
+
+                if item.isMessaging {
+                    Button(isReplying ? "Cancel" : "Reply") {
+                        isReplying.toggle()
+                        onKeyInput(isReplying)
+                        if !isReplying { replyText = "" }
+                    }
+                    .buttonStyle(MiniActionStyle(color: .green))
+                }
+
+                Spacer()
+
+                Button {
+                    onKeyInput(false)
+                    notifications.clear(item)
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .frame(width: 18, height: 18)
+                        .background(.white.opacity(0.1), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Clear notification")
+            }
+
+            if isReplying {
+                HStack(spacing: 6) {
+                    TextField("Type a reply…", text: $replyText)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 11))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                        .onSubmit { send() }
+
+                    Button("Send") { send() }
+                        .buttonStyle(MiniActionStyle(color: .green))
+                        .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .padding(8)
+        .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    private func send() {
+        let text = replyText
+        isReplying = false
+        onKeyInput(false)
+        replyText = ""
+        _ = notifications.reply(to: item, text: text)
+    }
+}
+
+private struct MiniActionStyle: ButtonStyle {
+    let color: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 10, weight: .semibold, design: .rounded))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(color.opacity(configuration.isPressed ? 0.5 : 0.25), in: Capsule())
+            .foregroundStyle(color)
+    }
+}
+#endif
 
 /// Small dots that show which page is open.
 private struct PageDots: View {
