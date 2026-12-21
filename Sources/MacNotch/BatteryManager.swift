@@ -11,9 +11,21 @@ final class BatteryManager: ObservableObject {
 
     private var runLoopSource: CFRunLoopSource?
 
+    private var debugTimer: Timer?
+
     init() {
         refresh()
         startListening()
+        // Picks up `defaults write/delete com.macnotch.app debugBatteryLevel` while running.
+        debugTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refresh() }
+        }
+    }
+
+    /// Hidden testing aid: a fake battery level (1...100) set from Terminal.
+    private static var debugLevel: Int? {
+        let value = UserDefaults.standard.integer(forKey: "debugBatteryLevel")
+        return (1...100).contains(value) ? value : nil
     }
 
     /// IOKit calls back right away when power changes (plug in, unplug, level change).
@@ -41,7 +53,7 @@ final class BatteryManager: ObservableObject {
                   let current = desc[kIOPSCurrentCapacityKey] as? Int,
                   let max = desc[kIOPSMaxCapacityKey] as? Int, max > 0
             else { continue }
-            level = current * 100 / max
+            level = Self.debugLevel ?? current * 100 / max
             isCharging = (desc[kIOPSIsChargingKey] as? Bool) ?? false
             isPluggedIn = (desc[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue
             return

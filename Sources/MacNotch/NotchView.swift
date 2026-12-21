@@ -665,7 +665,7 @@ private struct CollapsedContent: View {
                         .font(.system(size: 11))
                 }
             }
-            .foregroundStyle(isOnPower ? .green : .white)
+            .foregroundStyle(BatteryStyle.color(level: battery.level, onPower: isOnPower))
             .opacity(showBatteryPercent ? 1 : 0)
             .frame(width: sideWidth)
         }
@@ -840,11 +840,13 @@ private struct ExpandedContent: View {
             .help("Quick Camera Mirror")
             VStack(spacing: 3) {
                 let onPower = battery.isCharging || battery.isPluggedIn
-                Image(systemName: onPower ? "battery.100.bolt" : "battery.75")
+                let color = BatteryStyle.color(level: battery.level, onPower: onPower)
+                Image(systemName: onPower ? "battery.100.bolt" : BatteryStyle.icon(level: battery.level))
                     .font(.system(size: 20))
-                    .foregroundStyle(onPower ? .green : .white)
+                    .foregroundStyle(color)
                 Text("\(battery.level)%")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundStyle(onPower ? .white : color)
             }
         }
     }
@@ -1186,5 +1188,25 @@ struct NotchShape: Shape {
                        control: CGPoint(x: rect.minX, y: rect.maxY))
         p.closeSubpath()
         return p
+    }
+}
+
+/// Battery colors: green on power, red at 10% or less, yellow at 20% or less.
+enum BatteryStyle {
+    static func color(level: Int, onPower: Bool) -> Color {
+        if onPower { return .green }
+        if level <= 10 { return .red }
+        if level <= 20 { return .yellow }
+        return .white
+    }
+
+    static func icon(level: Int) -> String {
+        switch level {
+        case ...10: return "battery.0"
+        case ...35: return "battery.25"
+        case ...60: return "battery.50"
+        case ...85: return "battery.75"
+        default: return "battery.100"
+        }
     }
 }
