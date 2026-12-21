@@ -36,10 +36,11 @@ echo "Building universal binary..."
 # A separate scratch folder per arch keeps their build databases apart.
 swift build -c release --triple arm64-apple-macosx15.0 --scratch-path .build/release-arm64
 swift build -c release --triple x86_64-apple-macosx15.0 --scratch-path .build/release-x86_64
+# Ask SwiftPM where each binary is (the folder layout differs between toolchains).
+ARM_DIR=$(swift build -c release --triple arm64-apple-macosx15.0 --scratch-path .build/release-arm64 --show-bin-path)
+X86_DIR=$(swift build -c release --triple x86_64-apple-macosx15.0 --scratch-path .build/release-x86_64 --show-bin-path)
 BIN=".build/MacNotch-universal"
-lipo -create -output "$BIN" \
-    .build/release-arm64/arm64-apple-macosx/release/MacNotch \
-    .build/release-x86_64/x86_64-apple-macosx/release/MacNotch
+lipo -create -output "$BIN" "$ARM_DIR/MacNotch" "$X86_DIR/MacNotch"
 
 # 2. App bundle.
 rm -rf "$APP" "$DMG"

@@ -2,6 +2,9 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import os
+
+private let notifLog = Logger(subsystem: "com.macnotch.app", category: "notifications")
 
 /// Watches macOS NotificationCenter banners via Accessibility (AXObserver),
 /// surfaces the notifying app's icon for 5s in the collapsed notch, and keeps
@@ -31,6 +34,12 @@ final class NotificationMonitor: ObservableObject {
     private var retryTimer: Timer?
     private var clearIconTask: Task<Void, Never>?
     private var lastTriggerAt = Date.distantPast
+    private var scanTimer: Timer?
+    private var pendingScan = false
+    /// Content of banners already handled, so each banner is reported once.
+    private var seenSignatures = Set<String>()
+    private var didSeed = false
+    private static var loggedOther = Set<Int>()
 
     private static let messagingKeywords = [
         "messages", "whatsapp", "slack", "discord", "telegram",
@@ -107,6 +116,7 @@ final class NotificationMonitor: ObservableObject {
     // MARK: AXObserver
 
     private func attachOrWait() {
+        notifLog.notice("start, accessibility trusted=\(AXIsProcessTrusted(), privacy: .public)")
         if AXIsProcessTrusted() {
             attach()
         } else {
@@ -125,7 +135,10 @@ final class NotificationMonitor: ObservableObject {
         guard AXIsProcessTrusted() else { return }
         guard let ncApp = NSRunningApplication
             .runningApplications(withBundleIdentifier: "com.apple.notificationcenterui").first
-        else { return }
+        else {
+            notifLog.notice("Notification Center process not found")
+            return
+        }
 
         let pid = ncApp.processIdentifier
         if pid == observedPID, observer != nil { return }
@@ -142,36 +155,104 @@ final class NotificationMonitor: ObservableObject {
             MainActor.assumeIsolated { monitor.handleAXEvent(element: element) }
         }
 
-        guard AXObserverCreate(pid, callback, &obs) == .success, let obs else { return }
+        let createErr = AXObserverCreate(pid, callback, &obs)
+        guard createErr == .success, let obs else {
+            notifLog.notice("AXObserverCreate failed \(createErr.rawValue, privacy: .public)")
+            return
+        }
         let axApp = AXUIElementCreateApplication(pid)
         let refcon = Unmanaged.passUnretained(self).toOpaque()
 
-        AXObserverAddNotification(obs, axApp, kAXWindowCreatedNotification as CFString, refcon)
-        AXObserverAddNotification(obs, axApp, kAXCreatedNotification as CFString, refcon)
+        for name in [kAXWindowCreatedNotification, kAXCreatedNotification,
+                     kAXLayoutChangedNotification, kAXUIElementDestroyedNotification] {
+            AXObserverAddNotification(obs, axApp, name as CFString, refcon)
+        }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .commonModes)
 
         observer = obs
         observedPID = pid
+        seenSignatures.removeAll()
+        didSeed = false
+        notifLog.notice("attached to Notification Center pid \(pid, privacy: .public)")
+
+        // Newer macOS reuses one banner window, so AX events alone are not reliable.
+        // A light poll of Notification Center's windows catches every new banner.
+        scanTimer?.invalidate()
+        scanTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.scanWindows() }
+        }
+        scanWindows()
     }
 
     private func handleAXEvent(element: AXUIElement) {
-        let now = Date()
-        guard now.timeIntervalSince(lastTriggerAt) > 0.35 else { return }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+        // Any change in Notification Center: rescan its windows shortly after,
+        // once the banner content is filled in.
+        guard !pendingScan else { return }
+        pendingScan = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
             guard let self else { return }
-            guard let item = Self.parseNotification(from: element) else { return }
-            self.lastTriggerAt = Date()
+            self.pendingScan = false
+            self.scanWindows()
+        }
+    }
 
-            // Keep most recent 5 notifications.
-            self.items.insert(item, at: 0)
-            if self.items.count > 5 {
-                self.items = Array(self.items.prefix(5))
-            }
+    /// Reads every Notification Center window and reports banners not seen before.
+    private func scanWindows() {
+        guard observedPID != 0 else { return }
+        let axApp = AXUIElementCreateApplication(observedPID)
+        var ref: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &ref) == .success,
+              let windows = ref as? [AXUIElement] else { return }
 
-            if UserDefaults.standard.bool(forKey: SettingsKey.notificationIcon) {
-                self.showCollapsedIcon(item.appIcon, appName: item.appName)
+        var current = Set<String>()
+        var fresh: [AXUIElement] = []
+        for window in windows {
+            var strings: [String] = []
+            var isBanner = false
+            var hasReply = false
+            Self.collectInfo(from: window, depth: 0, maxDepth: 10, strings: &strings,
+                             isBanner: &isBanner, hasReply: &hasReply)
+            if !isBanner, !strings.isEmpty, !Self.loggedOther.contains(strings.count) {
+                Self.loggedOther.insert(strings.count)
+                let subrole = Self.stringAttr(window, kAXSubroleAttribute) ?? "-"
+                let ident = Self.stringAttr(window, kAXIdentifierAttribute) ?? "-"
+                let first = strings.prefix(3).joined(separator: " | ")
+                notifLog.notice("skipped window subrole=\(subrole, privacy: .public) id=\(ident, privacy: .public) first=\(first, privacy: .public)")
             }
+            // Desktop widgets also live in this process; only banner-like windows count.
+            guard isBanner, !strings.isEmpty, strings.count < 40 else { continue }
+            let signature = strings.joined(separator: "|")
+            current.insert(signature)
+            if !seenSignatures.contains(signature) {
+                notifLog.notice("new banner: \(signature, privacy: .public)")
+                fresh.append(window)
+            }
+        }
+
+        // First scan only records what is already on screen.
+        if !didSeed {
+            didSeed = true
+            seenSignatures = current
+            return
+        }
+        // Forget banners that went away, so the same text can show again later.
+        seenSignatures = current
+
+        for window in fresh {
+            guard let item = Self.parseNotification(from: window) else { continue }
+            lastTriggerAt = Date()
+            addItem(item)
+        }
+    }
+
+    private func addItem(_ item: NotificationItem) {
+        // Keep most recent 5 notifications.
+        items.insert(item, at: 0)
+        if items.count > 5 {
+            items = Array(items.prefix(5))
+        }
+        if UserDefaults.standard.bool(forKey: SettingsKey.notificationIcon) {
+            showCollapsedIcon(item.appIcon, appName: item.appName)
         }
     }
 
