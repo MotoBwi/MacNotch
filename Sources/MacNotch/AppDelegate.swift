@@ -39,7 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         // Same sparkle as the app icon; template images follow light/dark menu bars.
-        let image = NSImage(systemSymbolName: "sparkle", accessibilityDescription: "MacNotch")
+        let image = NSImage(systemSymbolName: "sparkle", accessibilityDescription: "NotchDock")
         image?.isTemplate = true
         item.button?.image = image
         let menu = NSMenu()
@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         login.tag = Self.loginItemTag
         menu.addItem(login)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit MacNotch",
+        menu.addItem(NSMenuItem(title: "Quit NotchDock",
                                 action: #selector(NSApplication.terminate(_:)),
                                 keyEquivalent: "q"))
         item.menu = menu
@@ -102,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             let alert = NSAlert()
             alert.messageText = "Could not change Launch at Login"
-            alert.informativeText = "Run MacNotch from MacNotch.app, not from the terminal.\n\n\(error.localizedDescription)"
+            alert.informativeText = "Run NotchDock from the Applications folder, not from the terminal.\n\n\(error.localizedDescription)"
             alert.runModal()
         }
     }

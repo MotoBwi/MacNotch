@@ -51,7 +51,7 @@ final class PermissionsManager: ObservableObject {
                 icon: "calendar",
                 isGranted: calGranted,
                 statusText: calGranted ? "Allowed" : (calStatus == .notDetermined ? "Not Requested" : "Not Allowed"),
-                instruction: "Needed to show your next event. Click Fix, then allow Full Access for MacNotch in Privacy & Security → Calendars.",
+                instruction: "Needed to show your next event. Click Fix, then allow Full Access for NotchDock in Privacy & Security → Calendars.",
                 settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!
             ),
         ]
@@ -75,7 +75,7 @@ final class PermissionsManager: ObservableObject {
                 icon: "calendar",
                 isGranted: calGranted,
                 statusText: calGranted ? "Allowed" : (calStatus == .notDetermined ? "Not Requested" : "Not Allowed"),
-                instruction: "Needed to show your next event. Click Fix, then allow Full Access for MacNotch in Privacy & Security → Calendars.",
+                instruction: "Needed to show your next event. Click Fix, then allow Full Access for NotchDock in Privacy & Security → Calendars.",
                 settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!
             ),
             Item(
@@ -177,7 +177,7 @@ struct PermissionsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(manager.hasMissingPermissions ? "Permissions Required" : "All Permissions Allowed")
                         .font(.headline)
-                    Text("MacNotch needs these macOS permissions for HUD, Calendar, and Media controls.")
+                    Text("NotchDock needs these macOS permissions for Calendar, Camera, and Media controls.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -270,7 +270,7 @@ final class PermissionsWindowController {
                 self?.window?.close()
             }
             let win = NSWindow(contentViewController: NSHostingController(rootView: view))
-            win.title = "MacNotch Permissions"
+            win.title = "NotchDock Permissions"
             win.styleMask = [.titled, .closable]
             win.isReleasedWhenClosed = false
             win.center()

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>MacNotch</string>
+	<string>NotchDock</string>
 	<key>CFBundleExecutable</key>
 	<string>MacNotch</string>
 	<key>CFBundleIconFile</key>
@@ -11,13 +11,13 @@
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleName</key>
-	<string>MacNotch</string>
+	<string>NotchDock</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.3</string>
+	<string>0.3.4</string>
 	<key>CFBundleVersion</key>
-	<string>8</string>
+	<string>9</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>
@@ -25,12 +25,12 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>MacNotch shows and controls the song playing in Music or Spotify.</string>
+	<string>NotchDock shows and controls the song playing in Apple Music.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>MacNotch shows a peek when your AirPods or Bluetooth devices connect.</string>
+	<string>NotchDock shows a peek when your AirPods or Bluetooth devices connect.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>MacNotch shows your next calendar event in the notch.</string>
+	<string>NotchDock shows your next calendar event in the notch.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>MacNotch uses your camera for the Quick Mirror preview in the notch.</string>
+	<string>NotchDock uses your camera for the Quick Mirror preview in the notch.</string>
 </dict>
 </plist>
