@@ -13,7 +13,8 @@ echo "Creating $APP..."
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$(swift build -c release --show-bin-path)/MacNotch" "$APP/Contents/MacOS/MacNotch"
-cp Sources/MacNotch/Info.plist "$APP/Contents/Info.plist"
+sed -e 's/\$(EXECUTABLE_NAME)/MacNotch/g' -e 's/\$(PRODUCT_BUNDLE_IDENTIFIER)/com.macnotch.app/g' \
+    Sources/MacNotch/Info.plist > "$APP/Contents/Info.plist"
 # Info.plist uses an Xcode placeholder for the bundle ID; fill it in for SwiftPM builds.
 plutil -replace CFBundleIdentifier -string com.macnotch.app "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
